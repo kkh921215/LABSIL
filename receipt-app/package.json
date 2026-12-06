@@ -11,6 +11,7 @@
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.17.0",
+    "@google/genai": "^3.7.0",
     "tesseract.js": "^7.0.0"
   },
   "devDependencies": {

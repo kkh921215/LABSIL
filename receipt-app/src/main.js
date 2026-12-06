@@ -3,7 +3,12 @@ import * as db from './db.js';
 import { CATEGORIES, getCategory } from './categories.js';
 import { prepareImage } from './image.js';
 import { extractWithOcr } from './ocr.js';
-import { extractWithClaude, describeError, MODELS } from './claude.js';
+import { extractWithClaude, describeClaudeError, CLAUDE_MODELS } from './claude.js';
+import { extractWithGemini, describeGeminiError, GEMINI_MODELS } from './gemini.js';
+import { NotReceiptError } from './extract-prompt.js';
+
+const ENGINE_LABEL = { claude: 'Claude', gemini: 'Gemini', ocr: '기기 OCR' };
+const describeError = (err) => describeClaudeError(err) || describeGeminiError(err) || err?.message || String(err);
 
 const $ = (s) => document.querySelector(s);
 const won = (n) => `${Math.round(n || 0).toLocaleString('ko-KR')}원`;
@@ -13,8 +18,15 @@ const today = () => new Date(Date.now() - new Date().getTimezoneOffset() * 60000
 const settings = {
   get apiKey() { return localStorage.getItem('apiKey') || ''; },
   set apiKey(v) { localStorage.setItem('apiKey', v); },
-  get model() { return localStorage.getItem('model') || MODELS[0].id; },
+  get model() { return localStorage.getItem('model') || CLAUDE_MODELS[0].id; },
   set model(v) { localStorage.setItem('model', v); },
+  get geminiKey() { return localStorage.getItem('geminiKey') || ''; },
+  set geminiKey(v) { localStorage.setItem('geminiKey', v); },
+  get geminiModel() { return localStorage.getItem('geminiModel') || GEMINI_MODELS[0].id; },
+  set geminiModel(v) { localStorage.setItem('geminiModel', v); },
+  // 이전 버전 사용자는 Claude 키가 있으면 Claude로 이어서 사용
+  get engine() { return localStorage.getItem('engine') || (this.apiKey ? 'claude' : 'ocr'); },
+  set engine(v) { localStorage.setItem('engine', v); },
 };
 
 const state = {
@@ -48,7 +60,8 @@ function fillCategorySelects() {
   const opts = CATEGORIES.map((c) => `<option value="${c.id}">${c.emoji} ${c.label}</option>`).join('');
   $('#edit-form [name=category]').innerHTML = opts;
   $('#filter-cat').insertAdjacentHTML('beforeend', opts);
-  $('#settings-form [name=model]').innerHTML = MODELS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
+  $('#settings-form [name=model]').innerHTML = CLAUDE_MODELS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
+  $('#gemini-models').innerHTML = GEMINI_MODELS.map((m) => `<option value="${m.id}">${m.label}</option>`).join('');
 }
 
 // ---------- 목록 & 요약 ----------
@@ -154,22 +167,34 @@ async function analyze() {
   if (!ed) return;
   const token = (ed.token = Symbol());
   setAnalyzing(true);
-  const useClaude = !!settings.apiKey;
-  setStatus(useClaude ? 'Claude가 영수증을 읽고 있어요…' : '기기 안에서 글자를 읽고 있어요…', 'busy');
+  const engine = settings.engine;
+  const ocr = () => extractWithOcr(ed.receipt.image, (m) => state.editing?.token === token && setStatus(m, 'busy'));
+  setStatus(engine === 'ocr' ? '기기 안에서 글자를 읽고 있어요…' : `${ENGINE_LABEL[engine]}가 영수증을 읽고 있어요…`, 'busy');
   try {
     let result;
-    if (useClaude) {
+    if (engine === 'ocr') {
+      result = await ocr();
+    } else {
       try {
-        result = await extractWithClaude(ed.receipt.image, { apiKey: settings.apiKey, model: settings.model });
+        const key = engine === 'claude' ? settings.apiKey : settings.geminiKey;
+        if (!key) throw new Error(`${ENGINE_LABEL[engine]} API 키가 없어요. ⚙️ 설정에서 넣어 주세요.`);
+        result = engine === 'claude'
+          ? await extractWithClaude(ed.receipt.image, { apiKey: key, model: settings.model })
+          : await extractWithGemini(ed.receipt.image, { apiKey: key, model: settings.geminiModel });
       } catch (err) {
         if (state.editing?.token !== token) return;
         // 영수증이 아니라고 판단한 경우는 OCR로 넘기지 않음
-        if (/영수증이 아닌/.test(err.message)) throw err;
-        setStatus(`${describeError(err)} → 기기 OCR로 대신 읽는 중…`, 'busy');
-        result = await extractWithOcr(ed.receipt.image, (m) => state.editing?.token === token && setStatus(m, 'busy'));
+        if (err instanceof NotReceiptError) throw err;
+        console.warn(err);
+        const aiMsg = describeError(err);
+        setStatus(`${aiMsg} → 기기 OCR로 대신 읽는 중…`, 'busy');
+        try {
+          result = await ocr();
+        } catch (ocrErr) {
+          // 원래 AI 오류(키 문제 등)가 가려지지 않도록 함께 보여줌
+          throw new Error(`${aiMsg} / ${describeError(ocrErr)}`);
+        }
       }
-    } else {
-      result = await extractWithOcr(ed.receipt.image, (m) => state.editing?.token === token && setStatus(m, 'busy'));
     }
     if (state.editing?.token !== token) return; // 사용자가 이미 닫음
     const { rawText, ...fields } = result;
@@ -179,7 +204,7 @@ async function analyze() {
     setStatus(
       missing.length
         ? `${missing.join(', ')}을(를) 찾지 못했어요. 직접 입력해 주세요.`
-        : `✅ 자동 정리 완료 (${fields.engine === 'claude' ? 'Claude' : '기기 OCR'}). 확인 후 저장하세요.`,
+        : `✅ 자동 정리 완료 (${ENGINE_LABEL[fields.engine] || '기기 OCR'}). 확인 후 저장하세요.`,
       missing.length ? 'error' : 'ok',
     );
   } catch (err) {
@@ -346,17 +371,31 @@ function bind() {
   };
 
   const sform = $('#settings-form');
+  const showEngineOpts = () => {
+    const engine = sform.elements.engine.value;
+    sform.querySelectorAll('.engine-opts').forEach((el) => (el.hidden = el.dataset.engine !== engine));
+  };
+  sform.addEventListener('change', (e) => e.target.name === 'engine' && showEngineOpts());
   $('#btn-settings').onclick = () => {
+    sform.elements.engine.value = settings.engine;
     sform.elements.apiKey.value = settings.apiKey;
     sform.elements.model.value = settings.model;
+    sform.elements.geminiKey.value = settings.geminiKey;
+    sform.elements.geminiModel.value = settings.geminiModel;
+    showEngineOpts();
     $('#settings-dialog').showModal();
   };
   sform.addEventListener('submit', (e) => {
     e.preventDefault();
-    settings.apiKey = sform.elements.apiKey.value.trim();
-    settings.model = sform.elements.model.value;
+    const f = sform.elements;
+    settings.apiKey = f.apiKey.value.trim();
+    settings.model = f.model.value;
+    settings.geminiKey = f.geminiKey.value.trim();
+    settings.geminiModel = f.geminiModel.value.trim() || GEMINI_MODELS[0].id;
+    settings.engine = f.engine.value;
     $('#settings-dialog').close();
-    toast(settings.apiKey ? 'Claude 인식을 사용합니다.' : '기기 OCR 인식을 사용합니다.');
+    const needsKey = settings.engine !== 'ocr' && !(settings.engine === 'claude' ? settings.apiKey : settings.geminiKey);
+    toast(needsKey ? `${ENGINE_LABEL[settings.engine]} API 키를 넣어야 사용할 수 있어요.` : `${ENGINE_LABEL[settings.engine]} 인식을 사용합니다.`);
   });
   $('#btn-settings-close').onclick = () => $('#settings-dialog').close();
   $('#btn-export').onclick = () => exportCsv(false);

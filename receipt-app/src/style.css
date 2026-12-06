@@ -103,3 +103,11 @@ legend { font-weight: 600; padding: 0 4px; }
 summary { cursor: pointer; font-size: 0.9rem; }
 
 .toast { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); background: #0f172a; color: #fff; padding: 10px 16px; border-radius: 10px; font-size: 0.9rem; z-index: 20; max-width: 90vw; }
+
+.engine-pick { display: flex; flex-direction: column; gap: 6px; }
+.engine-pick label { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 10px 12px; border: 1px solid var(--line); border-radius: 10px; color: var(--text); font-size: 0.95rem; cursor: pointer; }
+.engine-pick label:has(input:checked) { border-color: var(--brand); background: color-mix(in srgb, var(--brand) 10%, transparent); }
+.engine-pick input { width: auto; margin: 0; accent-color: var(--brand); }
+.engine-pick small { flex-basis: 100%; color: var(--muted); font-size: 0.8rem; padding-left: 24px; }
+.engine-opts { display: flex; flex-direction: column; gap: 8px; }
+.engine-opts[hidden] { display: none; }
