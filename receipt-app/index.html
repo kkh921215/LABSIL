@@ -30,6 +30,11 @@
         <ul id="cat-legend" class="cat-legend"></ul>
       </section>
 
+      <div id="backup-banner" class="banner" hidden>
+        <span id="backup-banner-text"></span>
+        <button type="button" id="btn-banner-backup">백업하기</button>
+      </div>
+
       <section class="filters">
         <input id="search" type="search" placeholder="상호·메모 검색" />
         <select id="filter-cat"><option value="">전체 카테고리</option></select>
@@ -39,6 +44,7 @@
     </main>
 
     <div class="fab-wrap">
+      <button type="button" id="btn-manual" class="fab secondary" title="사진 없이 직접 입력" aria-label="직접 입력">✏️</button>
       <label class="fab secondary" title="갤러리에서 선택">
         🖼️<input id="file-gallery" type="file" accept="image/*" multiple hidden />
       </label>
@@ -66,6 +72,7 @@
           <label>금액(원)<input name="total" type="text" inputmode="numeric" /></label>
           <label>카테고리<select name="category"></select></label>
         </div>
+        <p id="cat-hint" class="hint" hidden></p>
         <label>결제수단<input name="payment" autocomplete="off" placeholder="예) 신한카드, 현금" /></label>
         <label>메모<input name="memo" autocomplete="off" /></label>
         <details id="items-box">
@@ -105,6 +112,15 @@
             <p class="muted small">키 발급: aistudio.google.com → Get API key. 목록에 없는 모델 이름도 직접 입력할 수 있어요.<br />무료 등급에서는 보낸 사진이 Google 서비스 개선에 쓰일 수 있어요.</p>
           </div>
           <p class="muted small">키는 이 기기의 브라우저에만 저장되고, 사진은 인식할 때만 선택한 AI로 전송됩니다. AI 인식이 실패하면 자동으로 기기 OCR로 대신 읽어요.</p>
+        </fieldset>
+        <fieldset>
+          <legend>백업</legend>
+          <p class="muted small">영수증은 이 휴대폰 브라우저에만 저장돼요. 브라우저 데이터를 지우거나 휴대폰을 바꾸면 사라지니, 가끔 백업 파일을 iCloud·Google Drive 등에 저장해 두세요. (API 키는 백업에 포함되지 않아요)</p>
+          <p id="backup-info" class="small"></p>
+          <div class="actions wrap">
+            <button type="button" id="btn-backup" class="ghost">💾 백업 파일 저장</button>
+            <label class="btn-like ghost">📂 백업에서 복원<input id="file-restore" type="file" accept=".json,application/json" hidden /></label>
+          </div>
         </fieldset>
         <fieldset>
           <legend>데이터</legend>
