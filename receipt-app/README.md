@@ -27,6 +27,15 @@ npm run build      # dist/ 에 정적 파일 생성 → 아무 정적 호스팅�
 
 > 휴대폰 카메라 바로 열기와 PWA 설치는 **HTTPS**(또는 localhost)에서만 동작합니다. GitHub Pages, Netlify, Vercel 등에 `dist/`를 올리면 됩니다.
 
+## 휴대폰에서 쓰기 (GitHub Pages 배포)
+
+`.github/workflows/deploy-pages.yml`이 `main`에 `receipt-app/` 변경이 올라올 때마다 자동으로 빌드·배포합니다.
+
+1. 저장소 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정 (처음 한 번만)
+2. 이 브랜치를 `main`에 병합
+3. **Actions** 탭에서 배포가 끝나면 `https://<사용자명>.github.io/<저장소명>/` 으로 접속
+4. 휴대폰 브라우저 메뉴에서 **홈 화면에 추가** → 앱처럼 사용
+
 ## Claude 인식 사용 시 참고
 
 - 키는 [Claude Console](https://platform.claude.com)에서 발급받아 앱의 ⚙️ 설정에 넣습니다. 키는 해당 기기의 `localStorage`에만 저장되고, 사진은 인식할 때만 Anthropic API로 전송됩니다.
