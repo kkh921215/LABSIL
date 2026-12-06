@@ -88,13 +88,23 @@
         <h2>설정</h2>
         <fieldset>
           <legend>인식 방식</legend>
-          <p class="muted small">
-            API 키가 없으면 기기 안에서 무료 OCR로 읽습니다(인터넷 없이도 동작, 정확도 보통).
-            Claude API 키를 넣으면 흐릿하거나 구겨진 영수증도 훨씬 정확하게 읽고 품목까지 정리해요.
-          </p>
-          <label>Claude API 키<input name="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" /></label>
-          <label>모델<select name="model"></select></label>
-          <p class="muted small">키는 이 기기의 브라우저에만 저장되고, 영수증 사진은 인식할 때만 Anthropic API로 전송됩니다.</p>
+          <div class="engine-pick">
+            <label><input type="radio" name="engine" value="ocr" /> 📱 기기 OCR<small>무료 · 키 필요 없음 · 정확도 보통</small></label>
+            <label><input type="radio" name="engine" value="claude" /> ✳️ Claude<small>가장 정확 · 품목까지 정리</small></label>
+            <label><input type="radio" name="engine" value="gemini" /> ✦ Gemini<small>무료 사용량 있음 · 품목까지 정리</small></label>
+          </div>
+          <div class="engine-opts" data-engine="claude">
+            <label>Claude API 키<input name="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" /></label>
+            <label>모델<select name="model"></select></label>
+            <p class="muted small">키 발급: platform.claude.com → API Keys (크레딧 충전 필요)</p>
+          </div>
+          <div class="engine-opts" data-engine="gemini">
+            <label>Gemini API 키<input name="geminiKey" type="password" autocomplete="off" placeholder="AIza…" /></label>
+            <label>모델<input name="geminiModel" list="gemini-models" autocomplete="off" /></label>
+            <datalist id="gemini-models"></datalist>
+            <p class="muted small">키 발급: aistudio.google.com → Get API key. 목록에 없는 모델 이름도 직접 입력할 수 있어요.<br />무료 등급에서는 보낸 사진이 Google 서비스 개선에 쓰일 수 있어요.</p>
+          </div>
+          <p class="muted small">키는 이 기기의 브라우저에만 저장되고, 사진은 인식할 때만 선택한 AI로 전송됩니다. AI 인식이 실패하면 자동으로 기기 OCR로 대신 읽어요.</p>
         </fieldset>
         <fieldset>
           <legend>데이터</legend>
