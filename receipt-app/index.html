@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0f766e" />
+    <link rel="manifest" href="./manifest.webmanifest" />
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="./icon.svg" />
+    <title>영수증 정리</title>
+  </head>
+  <body>
+    <header class="topbar">
+      <h1>🧾 영수증 정리</h1>
+      <button id="btn-settings" class="icon-btn" aria-label="설정">⚙️</button>
+    </header>
+
+    <main>
+      <section class="summary card">
+        <div class="month-nav">
+          <button id="prev-month" class="icon-btn" aria-label="이전 달">‹</button>
+          <span id="month-label"></span>
+          <button id="next-month" class="icon-btn" aria-label="다음 달">›</button>
+        </div>
+        <div class="total-row">
+          <strong id="month-total">0원</strong>
+          <span id="month-count" class="muted"></span>
+        </div>
+        <div id="cat-bar" class="cat-bar"></div>
+        <ul id="cat-legend" class="cat-legend"></ul>
+      </section>
+
+      <section class="filters">
+        <input id="search" type="search" placeholder="상호·메모 검색" />
+        <select id="filter-cat"><option value="">전체 카테고리</option></select>
+      </section>
+
+      <section id="list" class="list"></section>
+    </main>
+
+    <div class="fab-wrap">
+      <label class="fab secondary" title="갤러리에서 선택">
+        🖼️<input id="file-gallery" type="file" accept="image/*" multiple hidden />
+      </label>
+      <label class="fab" title="영수증 찍기">
+        📷 영수증 찍기<input id="file-camera" type="file" accept="image/*" capture="environment" hidden />
+      </label>
+    </div>
+
+    <!-- 영수증 확인/수정 -->
+    <dialog id="edit-dialog">
+      <form id="edit-form" method="dialog">
+        <div class="dialog-head">
+          <h2 id="edit-title">영수증 확인</h2>
+          <span id="queue-info" class="muted"></span>
+        </div>
+        <img id="edit-image" alt="영수증 사진" />
+        <div id="edit-status" class="status" hidden></div>
+        <div id="dup-warning" class="warning" hidden>⚠️ 같은 날 같은 금액의 영수증이 이미 있어요.</div>
+        <label>상호<input name="store" autocomplete="off" /></label>
+        <div class="row">
+          <label>날짜<input name="date" type="date" /></label>
+          <label>시간<input name="time" type="time" /></label>
+        </div>
+        <div class="row">
+          <label>금액(원)<input name="total" type="text" inputmode="numeric" /></label>
+          <label>카테고리<select name="category"></select></label>
+        </div>
+        <label>결제수단<input name="payment" autocomplete="off" placeholder="예) 신한카드, 현금" /></label>
+        <label>메모<input name="memo" autocomplete="off" /></label>
+        <details id="items-box">
+          <summary>품목 <span id="items-count"></span></summary>
+          <ul id="items-list"></ul>
+        </details>
+        <div class="actions">
+          <button type="button" id="btn-delete" class="danger" hidden>삭제</button>
+          <button type="button" id="btn-reanalyze" class="ghost">다시 인식</button>
+          <span class="spacer"></span>
+          <button type="button" id="btn-cancel" class="ghost">취소</button>
+          <button type="submit" id="btn-save" class="primary">저장</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 설정 -->
+    <dialog id="settings-dialog">
+      <form id="settings-form" method="dialog">
+        <h2>설정</h2>
+        <fieldset>
+          <legend>인식 방식</legend>
+          <p class="muted small">
+            API 키가 없으면 기기 안에서 무료 OCR로 읽습니다(인터넷 없이도 동작, 정확도 보통).
+            Claude API 키를 넣으면 흐릿하거나 구겨진 영수증도 훨씬 정확하게 읽고 품목까지 정리해요.
+          </p>
+          <label>Claude API 키<input name="apiKey" type="password" autocomplete="off" placeholder="sk-ant-…" /></label>
+          <label>모델<select name="model"></select></label>
+          <p class="muted small">키는 이 기기의 브라우저에만 저장되고, 영수증 사진은 인식할 때만 Anthropic API로 전송됩니다.</p>
+        </fieldset>
+        <fieldset>
+          <legend>데이터</legend>
+          <div class="actions wrap">
+            <button type="button" id="btn-export" class="ghost">📥 CSV 내보내기 (이번 달)</button>
+            <button type="button" id="btn-export-all" class="ghost">📥 CSV 내보내기 (전체)</button>
+            <button type="button" id="btn-clear" class="danger">모두 삭제</button>
+          </div>
+        </fieldset>
+        <div class="actions">
+          <span class="spacer"></span>
+          <button type="button" id="btn-settings-close" class="ghost">닫기</button>
+          <button type="submit" class="primary">저장</button>
+        </div>
+      </form>
+    </dialog>
+
+    <div id="toast" class="toast" hidden></div>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

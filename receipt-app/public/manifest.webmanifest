@@ -1,0 +1,11 @@
+{
+  "name": "영수증 정리",
+  "short_name": "영수증",
+  "description": "영수증을 찍으면 날짜·상호·금액·카테고리를 자동으로 정리합니다.",
+  "start_url": "./",
+  "display": "standalone",
+  "background_color": "#f4f6f8",
+  "theme_color": "#0f766e",
+  "lang": "ko",
+  "icons": [{ "src": "icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }]
+}
